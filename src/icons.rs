@@ -20,6 +20,7 @@ pub enum ButtonIcon {
     Edit,
     Delete,
     Settings,
+    Processes,
     Pin(bool),
     Minimize,
     Close,
@@ -37,6 +38,9 @@ impl ButtonIcon {
             }
             Self::Settings => outline!(
                 r#"<path d="M9.5 3.5h5l.6 2.4 2 .95 2.3-.75 2.15 3.7-1.75 1.65v1.1l1.75 1.65-2.15 3.7-2.3-.75-2 .95-.6 2.4h-5l-.6-2.4-2-.95-2.3.75-2.15-3.7 1.75-1.65v-1.1L2.45 9.8 4.6 6.1l2.3.75 2-.95z"/><circle cx="12" cy="12" r="3"/>"#
+            ),
+            Self::Processes => outline!(
+                r#"<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/>"#
             ),
             Self::Pin(false) => include_bytes!("../assets/pin-outline.svg"),
             Self::Pin(true) => include_bytes!("../assets/pin-filled.svg"),
@@ -71,6 +75,7 @@ mod tests {
             ButtonIcon::Edit,
             ButtonIcon::Delete,
             ButtonIcon::Settings,
+            ButtonIcon::Processes,
             ButtonIcon::Pin(false),
             ButtonIcon::Pin(true),
             ButtonIcon::Minimize,

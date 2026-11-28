@@ -8,16 +8,18 @@ use anyhow::{Context as _, Result};
 use async_channel::Receiver;
 use gpui::{
     Context, Div, IntoElement, Pixels, Render, SharedString, Subscription, Task, Window,
-    WindowControlArea, WindowHandle, div, prelude::*, px, relative, rgb, rgba, size,
+    WindowControlArea, WindowHandle, div, prelude::*, px, relative, rgb, size,
 };
 use gpui_component::{Root, Sizable as _, button::Button};
 
+use crate::appearance::WindowStyle;
 use crate::config::{Config, ConfigStore, Settings};
 use crate::countdown::{Countdown, ceil_seconds};
 use crate::forms::{TaskForm, shortcut_from_keystroke};
 use crate::hotkey::Hotkey;
 use crate::icons::{ButtonIcon, button as icon_button};
 use crate::keyboard::{KeyEvent, KeyboardListener};
+use crate::process_window::ProcessWindow;
 use crate::settings_window::SettingsWindow;
 use crate::speech::{self, Reminder};
 use crate::task_editor::TaskEditor;
@@ -41,6 +43,7 @@ pub struct Overlay {
     countdowns: HashMap<u64, Countdown>,
     settings_window: Option<WindowHandle<Root>>,
     task_editor: Option<WindowHandle<Root>>,
+    process_window: Option<WindowHandle<Root>>,
     last_list_fit: Rc<Cell<Option<Pixels>>>,
     last_key: Option<KeyEvent>,
     notice: Option<Notice>,
@@ -169,6 +172,7 @@ impl Overlay {
             countdowns: HashMap::new(),
             settings_window: None,
             task_editor: None,
+            process_window: None,
             last_list_fit: Rc::default(),
             last_key: None,
             notice: error.map(|text| Notice {
@@ -185,7 +189,7 @@ impl Overlay {
         if !event.shortcut.is_function_key() && !self.uses_hotkey(event.shortcut) {
             return;
         }
-        let editor_active = [self.settings_window, self.task_editor]
+        let editor_active = [self.settings_window, self.task_editor, self.process_window]
             .into_iter()
             .flatten()
             .any(|handle| {
@@ -327,6 +331,21 @@ impl Overlay {
         Ok(())
     }
 
+    fn open_process_window(&mut self, window: &Window, cx: &mut Context<Self>) -> Result<()> {
+        if let Some(handle) = self.process_window
+            && let Ok(result) = handle.update(cx, |_, window, _| native_window::show(window))
+        {
+            return result;
+        }
+        self.process_window = Some(ProcessWindow::open(
+            window,
+            cx.weak_entity(),
+            &self.config.settings,
+            cx,
+        )?);
+        Ok(())
+    }
+
     pub fn change_settings(
         &mut self,
         change: impl FnOnce(&mut Settings) -> Result<()>,
@@ -336,6 +355,7 @@ impl Overlay {
         change(&mut next.settings)?;
         if next.settings != self.config.settings {
             self.persist(next)?;
+            WindowStyle::apply(&self.config.settings, cx);
             cx.notify();
         }
         Ok(())
@@ -410,6 +430,7 @@ impl Overlay {
     }
 
     fn task_list(&self, cx: &mut Context<Self>) -> Div {
+        let style = WindowStyle::current(cx);
         let now = Instant::now();
         let mut tasks: Vec<_> = self.config.tasks.iter().collect();
         tasks.sort_by_key(|task| {
@@ -449,6 +470,15 @@ impl Overlay {
                     .child(div().flex_1().min_w_0().truncate().child(target.to_owned()))
                     .children(exit_action)
                     .child(
+                        icon_button("process-manager", ButtonIcon::Processes, "进程管理").on_click(
+                            cx.listener(|view, _, window, cx| {
+                                if let Err(error) = view.open_process_window(window, cx) {
+                                    view.error(error, cx);
+                                }
+                            }),
+                        ),
+                    )
+                    .child(
                         icon_button("new-task", ButtonIcon::Add, "新增任务").on_click(cx.listener(
                             |view, _, window, cx| {
                                 if let Err(error) = view.open_task_editor(None, window, cx) {
@@ -486,7 +516,7 @@ impl Overlay {
                     .flex_col()
                     .rounded_md()
                     .overflow_hidden()
-                    .bg(rgba(0x1118249e))
+                    .bg(style.surface(0x1118249e))
                     .child(
                         div()
                             .flex_1()
@@ -507,7 +537,7 @@ impl Overlay {
                                     .rounded_sm()
                                     .px_1()
                                     .text_size(px(11.))
-                                    .bg(rgba(0x33415b9e))
+                                    .bg(style.surface(0x33415b9e))
                                     .child(key.to_string())
                             }))
                             .child(
@@ -617,7 +647,7 @@ impl Render for Overlay {
             let source = if event.background { "后台" } else { "前台" };
             format!("{} {action} · {source}", event.shortcut)
         });
-        let alpha = u32::from(self.config.settings.opacity) * 255 / 100;
+        let style = WindowStyle::current(cx);
         let speech_error = self
             .speech_error
             .as_ref()
@@ -657,8 +687,8 @@ impl Render for Overlay {
             .flex_col()
             .gap(OVERLAY_GAP)
             .p(OVERLAY_PADDING)
-            .bg(rgba(0x11182400 | alpha))
-            .text_color(rgb(self.config.settings.font_color))
+            .bg(style.background())
+            .text_color(style.foreground())
             .text_size(px(13.))
             .child(toolbar)
             .child(
@@ -686,14 +716,17 @@ impl Render for Overlay {
                             .flex_shrink_0()
                             .text_size(px(12.))
                             .children(self.notice.as_ref().map(|notice| {
-                                let color = if notice.is_error { 0xffbdb5 } else { 0xc9f4dc };
-                                div().text_color(rgb(color)).child(notice.text.clone())
+                                div()
+                                    .when(notice.is_error, |line| {
+                                        line.font_weight(gpui::FontWeight::SEMIBOLD)
+                                    })
+                                    .child(notice.text.clone())
                             }))
-                            .children(
-                                speech_error.map(|error| {
-                                    div().text_color(rgb(0xffbdb5)).child(error.clone())
-                                }),
-                            )
+                            .children(speech_error.map(|error| {
+                                div()
+                                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                                    .child(error.clone())
+                            }))
                             .children(key_status)
                     },
                 ),

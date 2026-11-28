@@ -30,6 +30,8 @@ pub struct TaskDefinition {
 #[serde(default)]
 pub struct Settings {
     pub process_name: String,
+    pub game_executable: Option<PathBuf>,
+    pub game_region: Option<String>,
     #[serde(deserialize_with = "deserialize_exit_hotkey")]
     pub exit_hotkey: Option<Hotkey>,
     pub voice_enabled: bool,
@@ -59,6 +61,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             process_name: "DragonNest_x64.exe".into(),
+            game_executable: None,
+            game_region: None,
             exit_hotkey: Some(Hotkey::ALT_F4),
             voice_enabled: true,
             voice_lead: 10,

@@ -15,6 +15,7 @@ gpui-component = { version = "=0.11.0", default-features = false }
 gpui-kit-assets = "=0.11.0"
 image = { version = "0.25", default-features = false, features = ["png"] }
 raw-window-handle = "0.6"
+roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sysinfo = { version = "0.31", default-features = false, features = ["system"] }
@@ -39,8 +40,11 @@ version = "0.61"
 features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_Networking_WinHttp",
     "Win32_Security",
+    "Win32_System_Com",
     "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_UI_Input",
     "Win32_UI_Shell",

@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appearance;
 mod config;
 mod countdown;
 mod forms;
+mod game;
 mod hotkey;
 mod icons;
 mod keyboard;
@@ -10,6 +12,8 @@ mod native_window;
 mod overlay;
 mod popup;
 mod process;
+mod process_window;
+mod regions;
 mod settings_window;
 mod single_instance;
 mod speech;
@@ -21,6 +25,7 @@ use gpui::{
     WindowOptions, px, rgba, size,
 };
 
+use crate::appearance::WindowStyle;
 use crate::keyboard::KeyboardListener;
 use crate::overlay::Overlay;
 
@@ -43,6 +48,7 @@ fn main() {
             let (sender, events) = async_channel::unbounded();
             let keyboard = KeyboardListener::start(sender);
             let (store, config, config_error) = overlay::load_config();
+            WindowStyle::apply(&config.settings, cx);
             let height = overlay::list_height(config.tasks.len());
             let bounds = Bounds::centered(None, size(px(492.), height), cx);
             let options = WindowOptions {

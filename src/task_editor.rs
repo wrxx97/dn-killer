@@ -1,7 +1,7 @@
 use anyhow::Result;
 use gpui::{
     App, Context, IntoElement, Render, SharedString, WeakEntity, Window, WindowHandle, div,
-    prelude::*, px, rgb, size,
+    prelude::*, px, size,
 };
 use gpui_component::Root;
 use gpui_component::button::{Button, ButtonVariants as _};
@@ -80,7 +80,7 @@ impl Render for TaskEditor {
                             .text_size(px(13.))
                             .line_height(px(16.))
                             .line_clamp(2)
-                            .text_color(rgb(0xffbdb5))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child(error.clone())
                             .tooltip(move |window, cx| {
                                 Tooltip::new(error.clone()).build(window, cx)

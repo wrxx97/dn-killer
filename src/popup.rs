@@ -5,15 +5,13 @@ use anyhow::Result;
 use gpui::{
     App, AppContext as _, Bounds, Context, Entity, IntoElement, Pixels, Render, SharedString, Size,
     TitlebarOptions, Window, WindowBackgroundAppearance, WindowBounds, WindowControlArea,
-    WindowHandle, WindowOptions, div, prelude::*, px, rgb, rgba, size,
+    WindowHandle, WindowOptions, div, prelude::*, px, rgba, size,
 };
 use gpui_component::Root;
 
+use crate::appearance::WindowStyle;
 use crate::icons::{ButtonIcon, button as icon_button};
 use crate::native_window;
-
-// 80% transparency leaves the background at 20% opacity.
-const POPUP_BACKGROUND: u32 = 0x11182433;
 
 pub enum Layout {
     FitContent,
@@ -72,7 +70,8 @@ struct Popup<V: 'static> {
 }
 
 impl<V: Render + 'static> Render for Popup<V> {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let style = WindowStyle::current(cx);
         div()
             .size_full()
             .overflow_hidden()
@@ -98,8 +97,8 @@ impl<V: Render + 'static> Render for Popup<V> {
                     }
                 })
             })
-            .bg(rgba(POPUP_BACKGROUND))
-            .text_color(rgb(0xf4f7fc))
+            .bg(style.background())
+            .text_color(style.foreground())
             .child(
                 div()
                     .h(px(36.))

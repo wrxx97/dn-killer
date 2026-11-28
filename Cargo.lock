@@ -1188,6 +1188,7 @@ dependencies = [
  "gpui-pre-platform",
  "image",
  "raw-window-handle",
+ "roxmltree 0.21.2",
  "serde",
  "serde_json",
  "sysinfo",
