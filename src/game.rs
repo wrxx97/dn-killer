@@ -23,7 +23,15 @@ use crate::regions::Region;
 
 pub const EXECUTABLE: &str = "DragonNest_x64.exe";
 pub const REBORN_EXECUTABLE: &str = "dragonnest_reborn.exe";
+pub const CLIENT_EXECUTABLES: [&str; 2] = [EXECUTABLE, REBORN_EXECUTABLE];
 const LAUNCHER: &str = "DNLauncher.exe";
+const VERSION_FILE: &str = "Version.cfg";
+
+pub fn is_client_executable(name: &str) -> bool {
+    CLIENT_EXECUTABLES
+        .iter()
+        .any(|client| name.eq_ignore_ascii_case(client))
+}
 
 pub fn discover() -> Option<PathBuf> {
     for view in [RRF_SUBKEY_WOW6432KEY, RRF_SUBKEY_WOW6464KEY] {
@@ -67,6 +75,25 @@ pub fn validate_client(path: &Path) -> Result<PathBuf> {
     );
     ensure!(path.is_file(), "找不到客户端文件 {}", path.display());
     Ok(path.to_path_buf())
+}
+
+pub fn local_version(path: &Path, region: &Region) -> Option<u32> {
+    let directory = path.parent()?;
+    let version_dir = if region.is_reborn() {
+        directory.join("Reborn")
+    } else {
+        directory.to_path_buf()
+    };
+    let text = std::fs::read_to_string(version_dir.join(VERSION_FILE)).ok()?;
+    crate::regions::parse_version_cfg(&text)
+}
+
+pub fn check_update(path: &Path, region: &Region) -> Result<Option<(Option<u32>, u32)>> {
+    let Some(remote) = region.fetch_latest_version()? else {
+        return Ok(None);
+    };
+    let local = local_version(path, region);
+    Ok((local != Some(remote)).then_some((local, remote)))
 }
 
 pub fn launch(path: &Path, region: &Region) -> Result<Child> {

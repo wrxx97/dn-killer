@@ -63,10 +63,12 @@ pub fn open<V: Render + 'static>(
     })
 }
 
+type FitRequest = Rc<Cell<Option<(Pixels, Pixels)>>>;
+
 struct Popup<V: 'static> {
     title: &'static str,
     content: Entity<V>,
-    fit_content: Option<Rc<Cell<Option<(Pixels, Pixels)>>>>,
+    fit_content: Option<FitRequest>,
 }
 
 impl<V: Render + 'static> Render for Popup<V> {

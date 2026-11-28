@@ -142,10 +142,10 @@ impl KeyboardListener {
 impl Drop for KeyboardListener {
     fn drop(&mut self) {
         // Win32 windows belong to their creating thread. Let it destroy the window.
-        if unsafe { PostMessageW(self.hwnd as HWND, WM_CLOSE, 0, 0) } != 0 {
-            if let Some(worker) = self.worker.take() {
-                let _ = worker.join();
-            }
+        if unsafe { PostMessageW(self.hwnd as HWND, WM_CLOSE, 0, 0) } != 0
+            && let Some(worker) = self.worker.take()
+        {
+            let _ = worker.join();
         }
     }
 }
@@ -179,7 +179,7 @@ fn run(sender: Sender<KeyEvent>, ready: mpsc::SyncSender<Result<isize>>) {
 }
 
 fn create_input_window() -> Result<HWND> {
-    let class_name: Vec<u16> = "DnKillerPrototypeRawInput\0".encode_utf16().collect();
+    let class_name: Vec<u16> = "DnKillerRawInput\0".encode_utf16().collect();
     // SAFETY: Class name is NUL-terminated and the window procedure has Win32's ABI.
     unsafe {
         let instance = GetModuleHandleW(null());

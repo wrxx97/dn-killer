@@ -12,7 +12,6 @@ mod native_window;
 mod overlay;
 mod popup;
 mod process;
-mod process_window;
 mod regions;
 mod settings_window;
 mod single_instance;
