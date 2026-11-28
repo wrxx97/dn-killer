@@ -1,7 +1,7 @@
 use anyhow::{Context as _, Result, ensure};
 use gpui::{
     App, Context, Entity, IntoElement, Render, SharedString, Subscription, WeakEntity, Window,
-    WindowHandle, div, prelude::*, px, rgb, size,
+    WindowHandle, div, prelude::*, px, size,
 };
 use gpui_component::Root;
 use gpui_component::input::{InputEvent, InputState};
@@ -224,11 +224,11 @@ impl Render for SettingsWindow {
                                 cx.notify();
                             })),
                     )
-                    .children(
-                        self.error
-                            .as_ref()
-                            .map(|error| div().text_color(rgb(0xffbdb5)).child(error.clone())),
-                    )
+                    .children(self.error.as_ref().map(|error| {
+                        div()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child(error.clone())
+                    }))
                     .children(self.fields.iter().map(|entry| {
                         div()
                             .flex()
@@ -238,7 +238,7 @@ impl Render for SettingsWindow {
                             .children(entry.error.as_ref().map(|error| {
                                 div()
                                     .text_size(px(12.))
-                                    .text_color(rgb(0xffbdb5))
+                                    .font_weight(gpui::FontWeight::SEMIBOLD)
                                     .child(error.clone())
                             }))
                     })),
